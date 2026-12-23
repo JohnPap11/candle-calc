@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Κοστολόγιο Κεριών</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF6F0',
+            sand: '#F0E6D8',
+            amberwarm: {
+              50: '#FFF8ED',
+              100: '#FEEFD6',
+              200: '#FCDCA8',
+              400: '#E59F3D',
+              500: '#C97B1E',
+              600: '#A96114',
+              700: '#854911',
+              800: '#5C320E',
+              900: '#3D210A',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Προσαρμοσμένο στυλ για slider και αποφυγή οριζόντιας κύλισης */
+    html, body {
+      overflow-x: hidden;
+      background-color: #FAF6F0;
+      color: #3D210A;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: #E8D9C5;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #C97B1E;
+      border: 3px solid #FFF;
+      box-shadow: 0 2px 6px rgba(92, 50, 14, 0.3);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #C97B1E;
+      border: 3px solid #FFF;
+      box-shadow: 0 2px 6px rgba(92, 50, 14, 0.3);
+      cursor: pointer;
+    }
+
+    /* Κρυφή μπάρα κύλισης όπου δεν χρειάζεται */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Απαλές μεταβάσεις */
+    .tab-content {
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="font-sans min-h-screen flex flex-col pb-24">
+
+  <!-- Επικεφαλίδα Εφαρμογής -->
+  <header class="bg-white/90 backdrop-blur-md sticky top-0 z-30 border-b border-sand shadow-sm">
+    <div class="max-w-md mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amberwarm-100 flex items-center justify-center text-amberwarm-600 shadow-inner">
+          <!-- Εικονίδιο Κεριού (SVG) -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2c1.5 2 3 3.5 3 5.5a3 3 0 1 1-6 0C9 5.5 10.5 4 12 2z" fill="#E59F3D" stroke="#A96114"/>
+            <rect x="7" y="11" width="10" height="11" rx="2" fill="#FEEFD6" stroke="#A96114"/>
+            <line x1="12" y1="8.5" x2="12" y2="11" stroke="#5C320E"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold text-amberwarm-900 leading-tight">Κοστολόγιο Κεριών</h1>
+          <p class="text-[11px] font-medium text-amberwarm-600">Αυτόματος υπολογισμός κόστους &amp; κέρδους</p>
+        </div>
+      </div>
+      <span id="saveIndicator" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-green-50 text-green-700 border border-green-200 opacity-0 transition-opacity duration-300">
+        Αποθηκεύτηκε ✓
+      </span>
+    </div>
+  </header>
+
+  <!-- Κύριο Περιεχόμενο -->
+  <main class="flex-1 w-full max-w-md mx-auto px-4 pt-4 space-y-4">
+
+    <!-- ========================================== -->
+    <!-- ΚΑΡΤΕΛΑ 1: ΥΠΟΛΟΓΙΣΜΟΣ (Default Tab)        -->
+    <!-- ========================================== -->
+    <section id="tab-calculator" class="tab-content space-y-4">
+
+      <!-- Επιλογή Τύπου: Δοχείο ή Wax Melts -->
+      <div class="bg-sand/70 p-1 rounded-2xl flex shadow-inner">
+        <button id="mode-container" type="button" onclick="setMode('container')"
+          class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 bg-white text-amberwarm-900 shadow-sm">
+          <span>🕯️</span> Κερί σε Δοχείο
+        </button>
+        <button id="mode-melts" type="button" onclick="setMode('melts')"
+          class="flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 text-amberwarm-700">
+          <span>✨</span> Wax Melts
+        </button>
+      </div>
+
+      <!-- Κάρτα Στοιχείων Υπολογισμού -->
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-sand space-y-4">
+        
+        <!-- Βάρος & Τεμάχια -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="calc-weight" class="block text-xs font-semibold text-amberwarm-800 mb-1.5">
+              <span id="weight-label">Συνολικό βάρος (g)</span>
+            </label>
+            <div class="relative">
+              <input id="calc-weight" type="text" inputmode="decimal" value="200"
+                oninput="calculate()"
+                class="w-full bg-cream border border-sand rounded-2xl px-3.5 py-3 text-lg font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400 focus:bg-white transition">
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-amberwarm-600">g</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="calc-qty" class="block text-xs font-semibold text-amberwarm-800 mb-1.5">
+              Τεμάχια (Παρτίδα)
+            </label>
+            <div class="relative">
+              <input id="calc-qty" type="text" inputmode="numeric" value="1"
+                oninput="calculate()"
+                class="w-full bg-cream border border-sand rounded-2xl px-3.5 py-3 text-lg font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400 focus:bg-white transition">
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-amberwarm-600">τεμ</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ποσοστό Αρώματος με Slider -->
+        <div class="bg-amberwarm-50/70 rounded-2xl p-3.5 border border-amberwarm-100 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="calc-fragrance-pct" class="text-xs font-semibold text-amberwarm-900">
+              Ποσοστό Αρώματος (%)
+            </label>
+            <div class="flex items-center gap-1.5">
+              <input id="calc-fragrance-pct" type="text" inputmode="decimal" value="8"
+                oninput="syncSliderFromInput()"
+                class="w-16 text-center bg-white border border-amberwarm-200 rounded-xl px-2 py-1 text-base font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400">
+              <span class="text-sm font-bold text-amberwarm-700">%</span>
+            </div>
+          </div>
+
+          <input id="calc-fragrance-slider" type="range" min="0" max="12" step="0.5" value="8"
+            oninput="syncInputFromSlider()"
+            class="w-full">
+
+          <div class="flex justify-between items-center text-[11px] font-medium text-amberwarm-700">
+            <span>0%</span>
+            <span id="live-ratio-badge" class="bg-white px-2.5 py-0.5 rounded-full border border-amberwarm-200 text-amberwarm-800">
+              Κερί: 185.2g • Άρωμα: 14.8g
+            </span>
+            <span>12%</span>
+          </div>
+        </div>
+
+        <!-- Χρώμα & Πολλαπλασιαστής Κέρδους -->
+        <div class="grid grid-cols-2 gap-3 items-end">
+          <div>
+            <label for="calc-dye" class="block text-xs font-semibold text-amberwarm-800 mb-1.5">
+              Χρώμα (προαιρετικό)
+            </label>
+            <div class="relative">
+              <input id="calc-dye" type="text" inputmode="decimal" value="0"
+                oninput="calculate()"
+                class="w-full bg-cream border border-sand rounded-2xl px-3.5 py-2.5 text-base font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400 focus:bg-white transition">
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-amberwarm-600">g</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="calc-multiplier" class="block text-xs font-semibold text-amberwarm-800 mb-1.5">
+              Πολλαπλασιαστής (x)
+            </label>
+            <div class="relative">
+              <input id="calc-multiplier" type="text" inputmode="decimal" value="3"
+                oninput="calculate()"
+                class="w-full bg-cream border border-sand rounded-2xl px-3.5 py-2.5 text-base font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400 focus:bg-white transition">
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-amberwarm-600">×</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Γρήγορα Κουμπιά Πολλαπλασιαστή -->
+        <div class="flex gap-1.5 justify-between pt-0.5">
+          <button type="button" onclick="setMultiplier(2)" class="mult-btn flex-1 py-1.5 rounded-xl text-xs font-bold border border-sand bg-cream text-amberwarm-800 active:scale-95 transition">2× </button>
+          <button type="button" onclick="setMultiplier(2.5)" class="mult-btn flex-1 py-1.5 rounded-xl text-xs font-bold border border-sand bg-cream text-amberwarm-800 active:scale-95 transition">2.5×</button>
+          <button type="button" onclick="setMultiplier(3)" class="mult-btn flex-1 py-1.5 rounded-xl text-xs font-bold border border-amberwarm-500 bg-amberwarm-500 text-white active:scale-95 transition">3×</button>
+          <button type="button" onclick="setMultiplier(3.5)" class="mult-btn flex-1 py-1.5 rounded-xl text-xs font-bold border border-sand bg-cream text-amberwarm-800 active:scale-95 transition">3.5×</button>
+          <button type="button" onclick="setMultiplier(4)" class="mult-btn flex-1 py-1.5 rounded-xl text-xs font-bold border border-sand bg-cream text-amberwarm-800 active:scale-95 transition">4×</button>
+        </div>
+
+      </div>
+
+      <!-- Κάρτα Αποτελεσμάτων (Highlight) -->
+      <div class="bg-gradient-to-br from-amberwarm-800 to-amberwarm-900 text-white rounded-3xl p-5 shadow-lg space-y-4">
+        
+        <div class="flex items-center justify-between border-b border-white/15 pb-3">
+          <div>
+            <p class="text-xs font-medium text-amberwarm-200 uppercase tracking-wider">Κόστος Παραγωγής / τεμ</p>
+            <p id="res-unit-cost" class="text-3xl font-bold mt-0.5">0.00 €</p>
+          </div>
+          <div class="text-right">
+            <p class="text-xs font-medium text-amberwarm-200 uppercase tracking-wider">Προτεινόμενη Τιμή</p>
+            <p id="res-unit-price" class="text-3xl font-bold text-amberwarm-300 mt-0.5">0.00 €</p>
+          </div>
+        </div>
+
+        <!-- Καθαρό Κέρδος -->
+        <div class="bg-white/10 rounded-2xl px-4 py-2.5 flex items-center justify-between">
+          <span class="text-sm font-medium text-amberwarm-100">Καθαρό Κέρδος / τεμ</span>
+          <div class="text-right">
+            <span id="res-unit-profit" class="text-base font-bold text-emerald-300">0.00 €</span>
+            <span id="res-profit-margin" class="ml-1.5 text-xs font-semibold bg-emerald-500/20 text-emerald-200 px-2 py-0.5 rounded-full">0%</span>
+          </div>
+        </div>
+
+        <!-- Ανάλυση Κόστους & Συνταγής -->
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="bg-white/5 rounded-xl p-2.5 border border-white/10">
+            <p class="text-amberwarm-200 font-medium mb-1.5">Ακριβής Συνταγή / τεμ</p>
+            <div class="space-y-1 text-white/90">
+              <div class="flex justify-between"><span>Κερί:</span> <strong id="res-wax-g">0 g</strong></div>
+              <div class="flex justify-between"><span>Άρωμα:</span> <strong id="res-frag-g">0 g</strong></div>
+              <div class="flex justify-between"><span>Χρώμα:</span> <strong id="res-dye-g">0 g</strong></div>
+            </div>
+          </div>
+          <div class="bg-white/5 rounded-xl p-2.5 border border-white/10">
+            <p class="text-amberwarm-200 font-medium mb-1.5">Ανάλυση Κόστους / τεμ</p>
+            <div class="space-y-1 text-white/90">
+              <div class="flex justify-between"><span>Κερί:</span> <strong id="res-wax-cost">0.00 €</strong></div>
+              <div class="flex justify-between"><span>Άρωμα:</span> <strong id="res-frag-cost">0.00 €</strong></div>
+              <div class="flex justify-between"><span>Χρώμα:</span> <strong id="res-dye-cost">0.00 €</strong></div>
+              <div id="row-packaging-cost" class="flex justify-between"><span>Δοχείο/Φιτίλι/κλπ:</span> <strong id="res-pack-cost">0.00 €</strong></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Σύνολο Παρτίδας (Εμφανίζεται όταν Τεμάχια > 1) -->
+        <div id="batch-summary" class="hidden bg-amberwarm-500/20 border border-amberwarm-400/30 rounded-2xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-bold text-amberwarm-200 uppercase tracking-wide">
+            <span>Σύνολο Παρτίδας (<span id="batch-qty-label">1</span> τεμ)</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center pt-1">
+            <div class="bg-black/20 rounded-xl py-1.5 px-1">
+              <p class="text-[10px] text-amberwarm-200">Συν. Κόστος</p>
+              <p id="res-batch-cost" class="text-sm font-bold">0.00 €</p>
+            </div>
+            <div class="bg-black/20 rounded-xl py-1.5 px-1">
+              <p class="text-[10px] text-amberwarm-200">Συν. Τζίρος</p>
+              <p id="res-batch-revenue" class="text-sm font-bold text-amberwarm-300">0.00 €</p>
+            </div>
+            <div class="bg-black/20 rounded-xl py-1.5 px-1">
+              <p class="text-[10px] text-amberwarm-200">Συν. Κέρδος</p>
+              <p id="res-batch-profit" class="text-sm font-bold text-emerald-300">0.00 €</p>
+            </div>
+          </div>
+          <p id="res-batch-materials" class="text-[11px] text-center text-amberwarm-100 pt-1">
+            Συνολικά υλικά: Κερί 0g • Άρωμα 0g
+          </p>
+        </div>
+
+        <!-- Κουμπί Αποθήκευσης Συνταγής -->
+        <button type="button" onclick="openSaveModal()"
+          class="w-full py-3 rounded-2xl bg-amberwarm-500 hover:bg-amberwarm-400 active:scale-[0.98] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+            <polyline points="17 21 17 13 7 13 7 21"></polyline>
+            <polyline points="7 3 7 8 15 8"></polyline>
+          </svg>
+          Αποθήκευση Συνταγής
+        </button>
+
+      </div>
+
+      <!-- Επεξηγηματική Σημείωση Τύπου -->
+      <p class="text-[11px] text-center text-amberwarm-700 px-2 pb-2">
+        Υπολογισμός με βάση το πρότυπο κηροπλαστικής:<br>
+        <strong>Άρωμα = Κερί × (% / 100)</strong> ώστε το άθροισμα να ισούται ακριβώς με το τελικό βάρος.
+      </p>
+
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ΚΑΡΤΕΛΑ 2: ΥΛΙΚΑ (Τιμές Αγοράς)            -->
+    <!-- ========================================== -->
+    <section id="tab-materials" class="tab-content hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-sand space-y-4">
+        <div class="flex items-center justify-between border-b border-sand pb-2.5">
+          <div>
+            <h2 class="text-base font-bold text-amberwarm-900">Τιμές Πρώτων Υλών</h2>
+            <p class="text-xs text-amberwarm-600">Αποθηκεύονται αυτόματα στο κινητό σας.</p>
+          </div>
+          <button type="button" onclick="resetDefaultPrices()" class="text-[11px] font-semibold text-amberwarm-700 underline px-2 py-1">
+            Επαναφορά
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <!-- Τιμή Κεριού -->
+          <div class="flex items-center justify-between gap-3">
+            <label for="mat-wax" class="text-sm font-medium text-amberwarm-900 flex-1">
+              Τιμή Κεριού
+              <span class="block text-[11px] text-amberwarm-600">€ ανά 1 κιλό (1000g)</span>
+            </label>
+            <div class="relative w-28">
+              <input id="mat-wax" type="text" inputmode="decimal" oninput="saveMaterials()"
+                class="w-full bg-cream border border-sand rounded-xl pl-3 pr-7 py-2.5 text-right text-base font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400">
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-amberwarm-600">€</span>
+            </div>
+          </div>
+
+          <!-- Τιμή Αρώματος -->
+          <div class="flex items-center justify-between gap-3">
+            <label for="mat-fragrance" class="text-sm font-medium text-amberwarm-900 flex-1">
+              Τιμή Αρώματος
+              <span class="block text-[11px] text-amberwarm-600">€ ανά 1 κιλό (1000g)</span>
+            </label>
+            <div class="relative w-28">
+              <input id="mat-fragrance" type="text" inputmode="decimal" oninput="saveMaterials()"
+                class="w-full bg-cream border border-sand rounded-xl pl-3 pr-7 py-2.5 text-right text-base font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400">
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-amberwarm-600">€</span>
+            </div>
+          </div>
+
+          <!-- Τιμή Χρώματος -->
+          <div class="flex items-center justify-between gap-3">
+            <label for="mat-dye" class="text-sm font-medium text-amberwarm-900 flex-1">
+              Τιμή Χρώματος
+              <span class="block text-[11px] text-amberwarm-600">€ ανά 100g</span>
+            </label>
+            <div class="relative w-28">
+              <input id="mat-dye" type="text" inputmode="decimal" oninput="saveMaterials()"
+                class="w-full bg-cream border border-sand rounded-xl pl-3 pr-7 py-2.5 text-right text-base font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400">
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-amberwarm-600">€</span>
+            </div>
+          </div>
+
+          <hr class="border-sand">
+
+          <!-- Φιτίλι -->
+          <div class="flex items-center justify-between gap-3">
+            <label for="mat-wick" class="text-sm font-medium text-amberwarm-900 flex-1">
+              Φιτίλι
+              <span class="block text-[11px] text-amberwarm-600">€ ανά τεμάχιο</span>
+            </label>
+            <div class="relative w-28">
+              <input id="mat-wick" type="text" inputmode="decimal" oninput="saveMaterials()"
+                class="w-full bg-cream border border-sand rounded-xl pl-3 pr-7 py-2.5 text-right text-base font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400">
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-amberwarm-600">€</span>
+            </div>
+          </div>
+
+          <!-- Βαζάκι / Δοχείο -->
+          <div class="flex items-center justify-between gap-3">
+            <label for="mat-jar" class="text-sm font-medium text-amberwarm-900 flex-1">
+              Βαζάκι / Δοχείο
+              <span class="block text-[11px] text-amberwarm-600">€ ανά τεμάχιο</span>
+            </label>
+            <div class="relative w-28">
+              <input id="mat-jar" type="text" inputmode="decimal" oninput="saveMaterials()"
+                class="w-full bg-cream border border-sand rounded-xl pl-3 pr-7 py-2.5 text-right text-base font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400">
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-amberwarm-600">€</span>
+            </div>
+          </div>
+
+          <!-- Καπάκι / Ετικέτα / Συσκευασία -->
+          <div class="flex items-center justify-between gap-3">
+            <label for="mat-lid" class="text-sm font-medium text-amberwarm-900 flex-1">
+              Καπάκι / Ετικέτα / Συσκ.
+              <span class="block text-[11px] text-amberwarm-600">€ ανά τεμάχιο</span>
+            </label>
+            <div class="relative w-28">
+              <input id="mat-lid" type="text" inputmode="decimal" oninput="saveMaterials()"
+                class="w-full bg-cream border border-sand rounded-xl pl-3 pr-7 py-2.5 text-right text-base font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400">
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-amberwarm-600">€</span>
+            </div>
+          </div>
+
+          <!-- Έξτρα / Αναλώσιμα -->
+          <div class="flex items-center justify-between gap-3">
+            <label for="mat-extra" class="text-sm font-medium text-amberwarm-900 flex-1">
+              Έξτρα / Αναλώσιμα
+              <span class="block text-[11px] text-amberwarm-600">Αυτοκόλλητο φιτιλιού, κλπ (€/τεμ)</span>
+            </label>
+            <div class="relative w-28">
+              <input id="mat-extra" type="text" inputmode="decimal" oninput="saveMaterials()"
+                class="w-full bg-cream border border-sand rounded-xl pl-3 pr-7 py-2.5 text-right text-base font-bold text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400">
+              <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-amberwarm-600">€</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-amberwarm-50 border border-amberwarm-200 rounded-2xl p-3.5 text-xs text-amberwarm-800">
+        <strong>Συμβουλή για τα Wax Melts:</strong> Όταν επιλέγετε «Wax Melts» στον Υπολογισμό, το κόστος για φιτίλι, βαζάκι, καπάκι και έξτρα αφαιρείται αυτόματα.
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- ΚΑΡΤΕΛΑ 3: ΙΣΤΟΡΙΚΟ (Αποθηκευμένες Συνταγές) -->
+    <!-- ========================================== -->
+    <section id="tab-history" class="tab-content hidden space-y-4">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-base font-bold text-amberwarm-900">Αποθηκευμένες Συνταγές</h2>
+        <span id="history-count" class="text-xs font-semibold text-amberwarm-700 bg-sand px-2.5 py-1 rounded-full">0 συνταγές</span>
+      </div>
+
+      <div id="history-list" class="space-y-3">
+        <!-- Γεμίζει δυναμικά από JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Κάτω Μπάρα Πλοήγησης (Bottom Navigation) -->
+  <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-sand shadow-[0_-4px_20px_rgba(92,50,14,0.06)] z-30">
+    <div class="max-w-md mx-auto grid grid-cols-3 h-16">
+      <button type="button" onclick="switchTab('materials')" id="nav-materials"
+        class="flex flex-col items-center justify-center gap-1 text-amberwarm-600 font-medium text-xs transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+          <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+          <line x1="12" y1="22.08" x2="12" y2="12"></line>
+        </svg>
+        <span>Υλικά</span>
+      </button>
+
+      <button type="button" onclick="switchTab('calculator')" id="nav-calculator"
+        class="flex flex-col items-center justify-center gap-1 text-amberwarm-900 font-bold text-xs transition relative">
+        <span class="nav-pill absolute top-0 w-12 h-1 bg-amberwarm-500 rounded-b-full"></span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="2" width="16" height="20" rx="2" ry="2"></rect>
+          <line x1="8" y1="6" x2="16" y2="6"></line>
+          <line x1="8" y1="10" x2="8.01" y2="10"></line>
+          <line x1="12" y1="10" x2="12.01" y2="10"></line>
+          <line x1="16" y1="10" x2="16.01" y2="10"></line>
+          <line x1="8" y1="14" x2="8.01" y2="14"></line>
+          <line x1="12" y1="14" x2="12.01" y2="14"></line>
+          <line x1="16" y1="14" x2="16.01" y2="14"></line>
+          <line x1="8" y1="18" x2="16" y2="18"></line>
+        </svg>
+        <span>Υπολογισμός</span>
+      </button>
+
+      <button type="button" onclick="switchTab('history')" id="nav-history"
+        class="flex flex-col items-center justify-center gap-1 text-amberwarm-600 font-medium text-xs transition">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 8v4l3 3"></path>
+          <circle cx="12" cy="12" r="9"></circle>
+        </svg>
+        <span>Ιστορικό</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal Αποθήκευσης Συνταγής -->
+  <div id="saveModal" class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-5 shadow-2xl border border-sand space-y-4">
+      <div>
+        <h3 class="text-lg font-bold text-amberwarm-900">Αποθήκευση Συνταγής</h3>
+        <p class="text-xs text-amberwarm-600">Δώστε ένα όνομα για να την βρίσκετε εύκολα στο Ιστορικό.</p>
+      </div>
+      <input id="recipeNameInput" type="text" placeholder="π.χ. Κερί Βανίλια 200g"
+        class="w-full bg-cream border border-sand rounded-2xl px-4 py-3 text-base font-medium text-amberwarm-900 focus:outline-none focus:ring-2 focus:ring-amberwarm-400">
+      <div class="flex gap-2.5">
+        <button type="button" onclick="closeSaveModal()"
+          class="flex-1 py-2.5 rounded-2xl bg-sand text-amberwarm-800 font-semibold text-sm">
+          Ακύρωση
+        </button>
+        <button type="button" onclick="confirmSaveRecipe()"
+          class="flex-1 py-2.5 rounded-2xl bg-amberwarm-500 text-white font-bold text-sm shadow-sm">
+          Αποθήκευση
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Μήνυμα -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-amberwarm-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-300">
+    Μήνυμα
+  </div>
+
+  <script>
+    // Προεπιλεγμένες τιμές υλικών
+    const DEFAULT_MATERIALS = {
+      wax: 12.00,
+      fragrance: 60.00,
+      dye: 10.00,
+      wick: 0.25,
+      jar: 1.20,
+      lid: 0.50,
+      extra: 0.15
+    };
+
+    const STORAGE_KEY_MATERIALS = 'candle_calc_materials_v1';
+    const STORAGE_KEY_HISTORY = 'candle_calc_history_v1';
+
+    let currentMode = 'container'; // 'container' ή 'melts'
+    let materials = { ...DEFAULT_MATERIALS };
+    let historyRecipes = [];
+
+    // Βοηθητική συνάρτηση για ασφαλή μετατροπή δεκαδικού (δέχεται και κόμμα και τελεία)
+    function parseNum(value, fallback = 0) {
+      if (value === null || value === undefined) return fallback;
+      const cleaned = String(value).replace(',', '.').trim();
+      const num = parseFloat(cleaned);
+      return isNaN(num) || num < 0 ? fallback : num;
+    }
+
+    // Μορφοποίηση ευρώ
+    function formatEuro(num) {
+      return num.toFixed(2).replace('.', ',') + ' €';
+    }
+
+    // Φόρτωση δεδομένων από localStorage
+    function loadData() {
+      try {
+        const savedMat = localStorage.getItem(STORAGE_KEY_MATERIALS);
+        if (savedMat) {
+          materials = { ...DEFAULT_MATERIALS, ...JSON.parse(savedMat) };
+        }
+        const savedHist = localStorage.getItem(STORAGE_KEY_HISTORY);
+        if (savedHist) {
+          historyRecipes = JSON.parse(savedHist);
+        }
+      } catch (e) {
+        console.error('Σφάλμα φόρτωσης localStorage:', e);
+      }
+
+      // Ενημέρωση πεδίων Υλικών
+      document.getElementById('mat-wax').value = materials.wax;
+      document.getElementById('mat-fragrance').value = materials.fragrance;
+      document.getElementById('mat-dye').value = materials.dye;
+      document.getElementById('mat-wick').value = materials.wick;
+      document.getElementById('mat-jar').value = materials.jar;
+      document.getElementById('mat-lid').value = materials.lid;
+      document.getElementById('mat-extra').value = materials.extra;
+    }
+
+    // Αποθήκευση υλικών
+    function saveMaterials() {
+      materials = {
+        wax: parseNum(document.getElementById('mat-wax').value, 0),
+        fragrance: parseNum(document.getElementById('mat-fragrance').value, 0),
+        dye: parseNum(document.getElementById('mat-dye').value, 0),
+        wick: parseNum(document.getElementById('mat-wick').value, 0),
+        jar: parseNum(document.getElementById('mat-jar').value, 0),
+        lid: parseNum(document.getElementById('mat-lid').value, 0),
+        extra: parseNum(document.getElementById('mat-extra').value, 0)
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY_MATERIALS, JSON.stringify(materials));
+      } catch (e) {
+        console.error('Σφάλμα αποθήκευσης υλικών:', e);
+      }
+
+      showSaveBadge();
+      calculate();
+    }
+
+    function resetDefaultPrices() {
+      materials = { ...DEFAULT_MATERIALS };
+      document.getElementById('mat-wax').value = materials.wax;
+      document.getElementById('mat-fragrance').value = materials.fragrance;
+      document.getElementById('mat-dye').value = materials.dye;
+      document.getElementById('mat-wick').value = materials.wick;
+      document.getElementById('mat-jar').value = materials.jar;
+      document.getElementById('mat-lid').value = materials.lid;
+      document.getElementById('mat-extra').value = materials.extra;
+      saveMaterials();
+      showToast('Οι τιμές επανήλθαν στις προεπιλογές');
+    }
+
+    function showSaveBadge() {
+      const el = document.getElementById('saveIndicator');
+      el.classList.remove('opacity-0');
+      clearTimeout(window._saveTimer);
+      window._saveTimer = setTimeout(() => {
+        el.classList.add('opacity-0');
+      }, 1500);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    // Αλλαγή καρτέλας
+    function switchTab(tab) {
+      const tabs = ['materials', 'calculator', 'history'];
+      tabs.forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.classList.add('text-amberwarm-900', 'font-bold');
+          navBtn.classList.remove('text-amberwarm-600', 'font-medium');
+          if (!navBtn.querySelector('.nav-pill')) {
+            const pill = document.createElement('span');
+            pill.className = 'nav-pill absolute top-0 w-12 h-1 bg-amberwarm-500 rounded-b-full';
+            navBtn.prepend(pill);
+          }
+          navBtn.classList.add('relative');
+        } else {
+          navBtn.classList.remove('text-amberwarm-900', 'font-bold');
+          navBtn.classList.add('text-amberwarm-600', 'font-medium');
+          const pill = navBtn.querySelector('.nav-pill');
+          if (pill) pill.remove();
+        }
+      });
+
+      if (tab === 'history') renderHistory();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Αλλαγή λειτουργίας: Κερί σε Δοχείο ή Wax Melts
+    function setMode(mode) {
+      currentMode = mode;
+      const btnContainer = document.getElementById('mode-container');
+      const btnMelts = document.getElementById('mode-melts');
+      const weightLabel = document.getElementById('weight-label');
+      const rowPack = document.getElementById('row-packaging-cost');
+
+      if (mode === 'container') {
+        btnContainer.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 bg-white text-amberwarm-900 shadow-sm';
+        btnMelts.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 text-amberwarm-700';
+        weightLabel.textContent = 'Συνολικό βάρος (g)';
+        rowPack.classList.remove('hidden');
+        if (parseNum(document.getElementById('calc-weight').value) <= 15) {
+          document.getElementById('calc-weight').value = '200';
+          document.getElementById('calc-qty').value = '1';
+        }
+      } else {
+        btnMelts.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 bg-white text-amberwarm-900 shadow-sm';
+        btnContainer.className = 'flex-1 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-1.5 text-amberwarm-700';
+        weightLabel.textContent = 'Βάρος ανά melt (g)';
+        rowPack.classList.add('hidden');
+        if (parseNum(document.getElementById('calc-weight').value) >= 100) {
+          document.getElementById('calc-weight').value = '7';
+          document.getElementById('calc-qty').value = '12';
+        }
+      }
+      calculate();
+    }
+
+    // Συγχρονισμός Slider <-> Input αρώματος
+    function syncInputFromSlider() {
+      const val = document.getElementById('calc-fragrance-slider').value;
+      document.getElementById('calc-fragrance-pct').value = val;
+      calculate();
+    }
+
+    function syncSliderFromInput() {
+      const val = Math.min(12, Math.max(0, parseNum(document.getElementById('calc-fragrance-pct').value, 0)));
+      document.getElementById('calc-fragrance-slider').value = val;
+      calculate();
+    }
+
+    // Γρήγορος πολλαπλασιαστής
+    function setMultiplier(val) {
+      document.getElementById('calc-multiplier').value = val;
+      calculate();
+    }
+
+    function updateMultiplierButtons(activeVal) {
+      const btns = document.querySelectorAll('.mult-btn');
+      btns.forEach(btn => {
+        const btnVal = parseFloat(btn.textContent.replace('×', '').trim());
+        if (Math.abs(btnVal - activeVal) < 0.01) {
+          btn.className = 'mult-btn flex-1 py-1.5 rounded-xl text-xs font-bold border border-amberwarm-500 bg-amberwarm-500 text-white active:scale-95 transition';
+        } else {
+          btn.className = 'mult-btn flex-1 py-1.5 rounded-xl text-xs font-bold border border-sand bg-cream text-amberwarm-800 active:scale-95 transition';
+        }
+      });
+    }
+
+    // Κύριος Υπολογισμός
+    function calculate() {
+      const totalWeight = parseNum(document.getElementById('calc-weight').value, 0);
+      const qty = Math.max(1, Math.floor(parseNum(document.getElementById('calc-qty').value, 1)));
+      const fragPct = parseNum(document.getElementById('calc-fragrance-pct').value, 0);
+      const dyeGrams = parseNum(document.getElementById('calc-dye').value, 0);
+      const multiplier = parseNum(document.getElementById('calc-multiplier').value, 1);
+
+      updateMultiplierButtons(multiplier);
+
+      // Τύπος κηροπλαστικής: wax = total / (1 + pct/100), fragrance = total - wax
+      const waxGrams = totalWeight / (1 + (fragPct / 100));
+      const fragGrams = totalWeight - waxGrams;
+
+      // Κόστος ανά τεμάχιο
+      const waxCost = (waxGrams / 1000) * materials.wax;
+      const fragCost = (fragGrams / 1000) * materials.fragrance;
+      const dyeCost = (dyeGrams / 100) * materials.dye;
+      const packCost = currentMode === 'container'
+        ? (materials.wick + materials.jar + materials.lid + materials.extra)
+        : 0;
+
+      const unitCost = waxCost + fragCost + dyeCost + packCost;
+      const unitPrice = unitCost * multiplier;
+      const unitProfit = unitPrice - unitCost;
+      const marginPct = unitPrice > 0 ? (unitProfit / unitPrice) * 100 : 0;
+
+      // Ενημέρωση DOM
+      document.getElementById('live-ratio-badge').textContent =
+        `Κερί: ${waxGrams.toFixed(1)}g • Άρωμα: ${fragGrams.toFixed(1)}g`;
+
+      document.getElementById('res-unit-cost').textContent = formatEuro(unitCost);
+      document.getElementById('res-unit-price').textContent = formatEuro(unitPrice);
+      document.getElementById('res-unit-profit').textContent = formatEuro(unitProfit);
+      document.getElementById('res-profit-margin').textContent = `${Math.round(marginPct)}% περιθώριο`;
+
+      document.getElementById('res-wax-g').textContent = `${waxGrams.toFixed(1)} g`;
+      document.getElementById('res-frag-g').textContent = `${fragGrams.toFixed(1)} g`;
+      document.getElementById('res-dye-g').textContent = `${dyeGrams.toFixed(1)} g`;
+
+      document.getElementById('res-wax-cost').textContent = formatEuro(waxCost);
+      document.getElementById('res-frag-cost').textContent = formatEuro(fragCost);
+      document.getElementById('res-dye-cost').textContent = formatEuro(dyeCost);
+      document.getElementById('res-pack-cost').textContent = formatEuro(packCost);
+
+      // Σύνολο Παρτίδας αν qty > 1
+      const batchBox = document.getElementById('batch-summary');
+      if (qty > 1) {
+        batchBox.classList.remove('hidden');
+        document.getElementById('batch-qty-label').textContent = qty;
+        document.getElementById('res-batch-cost').textContent = formatEuro(unitCost * qty);
+        document.getElementById('res-batch-revenue').textContent = formatEuro(unitPrice * qty);
+        document.getElementById('res-batch-profit').textContent = formatEuro(unitProfit * qty);
+        document.getElementById('res-batch-materials').textContent =
+          `Συνολικά υλικά: Κερί ${(waxGrams * qty).toFixed(0)}g • Άρωμα ${(fragGrams * qty).toFixed(1)}g` +
+          (dyeGrams > 0 ? ` • Χρώμα ${(dyeGrams * qty).toFixed(1)}g` : '');
+      } else {
+        batchBox.classList.add('hidden');
+      }
+
+      return {
+        mode: currentMode,
+        weight: totalWeight,
+        qty,
+        fragPct,
+        dyeGrams,
+        multiplier,
+        unitCost,
+        unitPrice
+      };
+    }
+
+    // Modal Αποθήκευσης
+    function openSaveModal() {
+      const modal = document.getElementById('saveModal');
+      const input = document.getElementById('recipeNameInput');
+      const label = currentMode === 'container' ? 'Κερί' : 'Wax Melt';
+      const w = parseNum(document.getElementById('calc-weight').value, 0);
+      input.value = `${label} ${w}g`;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => input.focus(), 100);
+    }
+
+    function closeSaveModal() {
+      const modal = document.getElementById('saveModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmSaveRecipe() {
+      const name = document.getElementById('recipeNameInput').value.trim() || 'Χωρίς όνομα';
+      const data = calculate();
+      const entry = {
+        id: Date.now(),
+        name,
+        date: new Date().toLocaleDateString('el-GR'),
+        ...data
+      };
+
+      historyRecipes.unshift(entry);
+      try {
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyRecipes));
+      } catch (e) {
+        console.error('Σφάλμα αποθήκευσης ιστορικού:', e);
+      }
+
+      closeSaveModal();
+      showToast('Η συνταγή αποθηκεύτηκε!');
+    }
+
+    // Εμφάνιση Ιστορικού
+    function renderHistory() {
+      const list = document.getElementById('history-list');
+      const countEl = document.getElementById('history-count');
+      countEl.textContent = `${historyRecipes.length} ${historyRecipes.length === 1 ? 'συνταγή' : 'συνταγές'}`;
+
+      if (historyRecipes.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border border-sand space-y-2">
+            <p class="text-3xl">🕯️</p>
+            <p class="text-sm font-bold text-amberwarm-900">Δεν υπάρχουν ακόμα συνταγές</p>
+            <p class="text-xs text-amberwarm-600">Υπολογίστε ένα κερί και πατήστε «Αποθήκευση Συνταγής» για να εμφανιστεί εδώ.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = historyRecipes.map(r => `
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-sand space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm">${r.mode === 'container' ? '🕯️' : '✨'}</span>
+                <h3 class="text-sm font-bold text-amberwarm-900">${escapeHtml(r.name)}</h3>
+              </div>
+              <p class="text-[11px] text-amberwarm-600 mt-0.5">
+                ${r.weight}g • ${r.fragPct}% άρωμα • ×${r.multiplier} • ${r.date}
+              </p>
+            </div>
+            <div class="text-right">
+              <p class="text-[10px] text-amberwarm-600 uppercase font-semibold">Τιμή / Κόστος</p>
+              <p class="text-sm font-bold text-amberwarm-900">
+                ${formatEuro(r.unitPrice)}
+                <span class="text-xs font-medium text-amberwarm-600">(${formatEuro(r.unitCost)})</span>
+              </p>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1 border-t border-sand/60">
+            <button type="button" onclick="loadRecipe(${r.id})"
+              class="flex-1 py-2 rounded-xl bg-amberwarm-100 text-amberwarm-800 text-xs font-bold active:scale-95 transition">
+              Φόρτωση
+            </button>
+            <button type="button" onclick="deleteRecipe(${r.id})"
+              class="px-4 py-2 rounded-xl bg-red-50 text-red-600 text-xs font-bold active:scale-95 transition">
+              Διαγραφή
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function loadRecipe(id) {
+      const r = historyRecipes.find(item => item.id === id);
+      if (!r) return;
+      setMode(r.mode || 'container');
+      document.getElementById('calc-weight').value = r.weight;
+      document.getElementById('calc-qty').value = r.qty || 1;
+      document.getElementById('calc-fragrance-pct').value = r.fragPct;
+      document.getElementById('calc-fragrance-slider').value = Math.min(12, r.fragPct);
+      document.getElementById('calc-dye').value = r.dyeGrams || 0;
+      document.getElementById('calc-multiplier').value = r.multiplier || 3;
+      calculate();
+      switchTab('calculator');
+      showToast(`Φορτώθηκε: ${r.name}`);
+    }
+
+    function deleteRecipe(id) {
+      historyRecipes = historyRecipes.filter(item => item.id !== id);
+      try {
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(historyRecipes));
+      } catch (e) {
+        console.error('Σφάλμα διαγραφής:', e);
+      }
+      renderHistory();
+      showToast('Η συνταγή διαγράφηκε');
+    }
+
+    // Εκκίνηση εφαρμογής
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      calculate();
+    });
+  </script>
+</body>
+</html>
